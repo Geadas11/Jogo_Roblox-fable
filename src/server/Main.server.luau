@@ -27,6 +27,7 @@ local SERVICE_ORDER = {
 	"GameManager",
 	"NoiseService",
 	"PowerManager",
+	"ProductMeshService",
 	"TaskManager",
 	"DumpsterService",
 	"GuideService",

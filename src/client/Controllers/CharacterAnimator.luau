@@ -466,6 +466,10 @@ local function onHead(part: BasePart, head: BasePart): boolean
 	return false
 end
 
+-- The eyes keep at least this far (studs) from a wall in front of them.
+local EYE_GAP = 0.35
+local eyeRay: RaycastParams? = nil
+
 local bobTime = 0
 local roll = 0
 
@@ -527,6 +531,30 @@ local function firstPerson(dt: number)
 		local curled = rig.CurlTarget > 0
 		if humanoid.AutoRotate == curled then
 			humanoid.AutoRotate = not curled
+		end
+	end
+	-- Never push the eyes into a wall: up against one (or a counter, a urinal) they come
+	-- back towards the head, keeping a little gap, so you cannot look through it.
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if firstPersonView and root and root:IsA("BasePart") and eyes.Z < 0 then
+		local params = eyeRay
+		if not params and RaycastParams then
+			params = RaycastParams.new()
+			params.FilterType = Enum.RaycastFilterType.Exclude
+			params.IgnoreWater = true
+			-- (Only solid things: the tile and stain layers on the walls are not.)
+			params.RespectCanCollide = true
+			eyeRay = params
+		end
+		if params then
+			params.FilterDescendantsInstances = { character }
+			local from = head.Position + root.CFrame:VectorToWorldSpace(Vector3.new(0, eyes.Y, 0))
+			local forward = root.CFrame:VectorToWorldSpace(Vector3.new(0, 0, eyes.Z - EYE_GAP))
+			local hit = Workspace:Raycast(from, forward, params)
+			if hit then
+				local room = math.max(0, hit.Distance - EYE_GAP)
+				eyes = Vector3.new(eyes.X, eyes.Y, -math.min(-eyes.Z, room))
+			end
 		end
 	end
 	humanoid.CameraOffset = if firstPersonView then eyes + bob else Vector3.zero

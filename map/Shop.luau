@@ -11,6 +11,8 @@ local Color3 = Kit.Color3
 
 -- Shelf levels of a gondola (height of the surface products stand on).
 local LEVELS = { 0.5, 2.0, 3.5, 5.0 }
+-- Clear height above a shelf (to the board over it), for stacking short goods.
+local SHELF_HEADROOM = 1.3
 local GONDOLA_HEIGHT = 6.6
 
 -- Invisible, non-colliding: marks where a prompt should appear.
@@ -55,19 +57,19 @@ return function(k, root)
 	--   place(along, run)  puts one item of `run` centred at `along` on the shelf
 	local function stock(from, to, kinds, place)
 		local cursor = from + 0.3
-		while cursor < to - 0.9 do
+		while cursor < to - 0.5 do
 			local run = Products.run(k, k:pick(kinds))
 			for _ = 1, k:int(2, 5) do
 				if cursor + run.w > to - 0.3 then
 					break
 				end
 				-- An occasional gap where a customer took the last one.
-				if not k:chance(0.07) then
+				if not k:chance(0.03) then
 					place(cursor + run.w / 2, run)
 				end
-				cursor += run.w + 0.08
+				cursor += run.w + 0.04
 			end
-			cursor += 0.22
+			cursor += 0.1
 		end
 	end
 
@@ -99,7 +101,8 @@ return function(k, root)
 						run,
 						Kit.Vector3.new(x, y, along),
 						Kit.Vector3.new(outward, 0, 0),
-						shelfDepth
+						shelfDepth,
+						SHELF_HEADROOM
 					)
 				end)
 			end

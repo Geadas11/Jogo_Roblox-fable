@@ -149,14 +149,21 @@ local function actor(mirror: Mirror, model: Model)
 	if not clone then
 		return nil
 	end
-	-- Pair every part with its copy first (the clone keeps the original's order), then
-	-- strip what the copy must not run or play.
-	local originals = model:GetDescendants()
+	-- Pair every part with its copy by parent and name (the clone's order differs from
+	-- the original's), then strip what the copy must not run or play.
 	local copies = clone:GetDescendants()
+	local byKey: { [string]: BasePart } = {}
+	for _, copy in copies do
+		if copy:IsA("BasePart") and copy.Parent then
+			byKey[copy.Parent.Name .. "/" .. copy.Name] = copy
+		end
+	end
 	local pairsList = {}
-	for index, original in originals do
-		local copy = copies[index]
-		if original:IsA("BasePart") and copy and copy:IsA("BasePart") and copy.Name == original.Name then
+	for _, original in model:GetDescendants() do
+		local copy = if original:IsA("BasePart") and original.Parent
+			then byKey[original.Parent.Name .. "/" .. original.Name]
+			else nil
+		if copy then
 			copy.Anchored = true
 			table.insert(pairsList, { original, copy })
 		end

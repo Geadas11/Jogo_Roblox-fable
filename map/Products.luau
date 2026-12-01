@@ -163,6 +163,7 @@ local BRANDS = {
 			glass = rgb(38, 70, 44),
 			contents = rgb(84, 10, 24),
 			cap = rgb(110, 16, 30),
+			mesh = "RedWineBottle",
 		},
 		{
 			"Golden Oil",
@@ -170,6 +171,7 @@ local BRANDS = {
 			glass = rgb(214, 222, 210),
 			contents = rgb(206, 164, 40),
 			cap = rgb(40, 90, 40),
+			mesh = "OilBottle",
 		},
 		{
 			"Old Barrel",
@@ -177,6 +179,7 @@ local BRANDS = {
 			glass = rgb(120, 66, 20),
 			contents = rgb(150, 86, 18),
 			cap = rgb(196, 160, 60),
+			mesh = "BeerBottle",
 		},
 		{
 			"Vinaigre",
@@ -184,6 +187,7 @@ local BRANDS = {
 			glass = rgb(214, 222, 210),
 			contents = rgb(172, 112, 70),
 			cap = rgb(30, 30, 34),
+			mesh = "VinegarBottle",
 		},
 		{
 			"Blanc",
@@ -191,14 +195,22 @@ local BRANDS = {
 			glass = rgb(90, 120, 70),
 			contents = rgb(214, 200, 120),
 			cap = rgb(200, 186, 120),
+			mesh = "WhiteWineBottle",
 		},
 	},
 	plasticbottle = {
-		{ "Pure Spring", "💧", contents = rgb(176, 214, 240), clear = true, cap = rgb(40, 110, 200) },
-		{ "Nite Cola", "🥤", contents = rgb(44, 18, 12), cap = rgb(200, 30, 30) },
-		{ "Fizzo", "🍊", contents = rgb(246, 132, 20), cap = rgb(240, 120, 20) },
-		{ "Zest!", "🍋", contents = rgb(226, 220, 80), cap = rgb(60, 170, 60) },
-		{ "Blue Volt", "⚡", contents = rgb(50, 130, 240), cap = rgb(30, 30, 34) },
+		{
+			"Pure Spring",
+			"💧",
+			contents = rgb(176, 214, 240),
+			clear = true,
+			cap = rgb(40, 110, 200),
+			mesh = "WaterBottle",
+		},
+		{ "Nite Cola", "🥤", contents = rgb(44, 18, 12), cap = rgb(200, 30, 30), mesh = "ColaBottle" },
+		{ "Fizzo", "🍊", contents = rgb(246, 132, 20), cap = rgb(240, 120, 20), mesh = "OrangeSodaBottle" },
+		{ "Zest!", "🍋", contents = rgb(226, 220, 80), cap = rgb(60, 170, 60), mesh = "LemonSodaBottle" },
+		{ "Blue Volt", "⚡", contents = rgb(50, 130, 240), cap = rgb(30, 30, 34), mesh = "EnergyBottle" },
 	},
 	carton = {
 		{ "MooFresh", "🥛" },
@@ -499,6 +511,7 @@ local KINDS = {}
 
 -- Tall, thin cereal box: the brand big on a coloured band, the picture under it.
 KINDS.cereal = {
+	meshes = true,
 	w = { 0.8, 0.98 },
 	h = { 1.0, 1.2 },
 	d = 0.3,
@@ -511,6 +524,7 @@ KINDS.cereal = {
 
 -- Any other box: crackers, pasta, tea, soup.
 KINDS.box = {
+	meshes = true,
 	w = { 0.7, 0.98 },
 	h = { 0.55, 0.85 },
 	d = 0.45,
@@ -580,6 +594,8 @@ KINDS.flat = {
 
 -- Crisp bag: a puffed body with crimped seals at the top and bottom, leaning back a little.
 KINDS.bag = {
+	meshes = true,
+	base = 0.08,
 	w = { 0.85, 1.02 },
 	h = { 0.95, 1.12 },
 	d = 0.42,
@@ -598,6 +614,7 @@ KINDS.bag = {
 
 -- Paper or plastic sack with its top folded over: pasta, rice, flour, bread.
 KINDS.sack = {
+	meshes = true,
 	w = { 0.72, 0.9 },
 	h = { 0.85, 1.05 },
 	d = 0.38,
@@ -611,6 +628,7 @@ KINDS.sack = {
 
 -- Big pet food sack.
 KINDS.petfood = {
+	meshes = true,
 	w = { 1.15, 1.3 },
 	h = { 1.15, 1.28 },
 	d = 0.6,
@@ -622,28 +640,25 @@ KINDS.petfood = {
 	end,
 }
 
--- Tin: metal ends, the label round the middle. Short tins come stacked two high.
+-- Tin: metal ends, the label round the middle. (Short tins get stacked by `place`.)
 KINDS.can = {
 	w = { 0.46, 0.54 },
 	h = { 0.52, 0.72 },
+	meshes = true,
 	build = function(b, run)
 		local metal = solid(rgb(196, 198, 202), "Metal")
 		local paper = solid(run.color)
-		local levels = if run.h < 0.62 then 2 else 1
-		local body
-		for level = 0, levels - 1 do
-			local y = level * (run.h + 0.01)
-			local tin = b.cyl(if level == 0 then "Product" else "ProductDetail", 0, y, 0, run.w, run.h, metal)
-			local band = b.cyl("ProductDetail", 0, y + 0.06, 0, run.w + 0.03, run.h - 0.12, paper)
-			printCylinder(band, run.towards, run.brand, run.color)
-			body = body or tin
-		end
+		local body = b.cyl("Product", 0, 0, 0, run.w, run.h, metal)
+		local band = b.cyl("ProductDetail", 0, 0.06, 0, run.w + 0.03, run.h - 0.12, paper)
+		printCylinder(band, run.towards, run.brand, run.color)
 		return body, "cyl"
 	end,
 }
 
 -- Glass jar: what is inside shows through the glass; lid and label.
 KINDS.jar = {
+	meshes = true,
+	top = 0.13,
 	w = { 0.55, 0.66 },
 	h = { 0.6, 0.8 },
 	build = function(b, run)
@@ -683,6 +698,11 @@ KINDS.glassbottle = {
 		)
 		local band = b.cyl("ProductDetail", 0, run.h * 0.18, 0, run.w + 0.02, run.h * 0.46, solid(run.label))
 		printCylinder(band, run.towards, run.brand, run.label)
+		-- Swapped in game for a sculpted bottle (ServerStorage.PropMeshes).
+		if run.brand.mesh then
+			body:SetAttribute("Mesh", run.brand.mesh)
+			body:SetAttribute("MeshHeight", neckBottom + 0.34)
+		end
 		return body, "cyl"
 	end,
 }
@@ -712,12 +732,19 @@ KINDS.plasticbottle = {
 		)
 		local band = b.cyl("ProductDetail", 0, run.h * 0.34, 0, run.w + 0.02, run.h * 0.36, solid(run.label))
 		printCylinder(band, run.towards, run.brand, run.label)
+		-- Swapped in game for a sculpted bottle (ServerStorage.PropMeshes).
+		if run.brand.mesh then
+			body:SetAttribute("Mesh", run.brand.mesh)
+			body:SetAttribute("MeshHeight", run.h + shoulder * 0.3 + 0.17)
+		end
 		return body, "cyl"
 	end,
 }
 
 -- Gable-top carton: milk, juice.
 KINDS.carton = {
+	meshes = true,
+	top = 0.29,
 	w = { 0.56, 0.64 },
 	h = { 0.82, 0.95 },
 	d = 0.58,
@@ -737,6 +764,8 @@ KINDS.carton = {
 
 -- Jug with a handle on top and a screw cap: milk, detergent, juice.
 KINDS.jug = {
+	meshes = true,
+	top = 0.22,
 	w = { 0.8, 0.92 },
 	h = { 0.95, 1.08 },
 	d = 0.72,
@@ -754,6 +783,8 @@ KINDS.jug = {
 
 -- Spray bottle: flat body, a trigger head pointing at you.
 KINDS.spray = {
+	meshes = true,
+	top = 0.3,
 	w = { 0.5, 0.58 },
 	h = { 0.78, 0.9 },
 	d = 0.34,
@@ -772,6 +803,8 @@ KINDS.spray = {
 
 -- Shampoo / shower gel: slim bottle standing on a flip cap... the right way up here.
 KINDS.shampoo = {
+	meshes = true,
+	top = 0.16,
 	w = { 0.42, 0.5 },
 	h = { 0.78, 0.92 },
 	d = 0.28,
@@ -787,6 +820,7 @@ KINDS.shampoo = {
 
 -- Pack of four toilet rolls in a printed film.
 KINDS.rolls = {
+	meshes = true,
 	w = { 1.1, 1.1 },
 	h = { 0.58, 0.58 },
 	d = 1.1,
@@ -808,6 +842,7 @@ KINDS.rolls = {
 
 -- The same jug in the dairy cooler, with milk and juice brands.
 KINDS.milkjug = table.clone(KINDS.jug)
+KINDS.milkjug.meshes = nil
 
 -- Yogurt pots stacked two high, with a foil lid.
 KINDS.yogurt = {
@@ -862,13 +897,14 @@ function Products.run(k, kindName)
 			glass = brand.glass,
 			cap = brand.cap,
 			clear = brand.clear,
+			mesh = brand.mesh,
 		},
 	}
 end
 
 -- Builds one item of `run` standing at `position` (bottom centre), its front towards
 -- `towards`, with up to `room` studs of shelf behind it to fill with more of the same.
-function Products.place(k, parent, run, position, towards, room)
+function Products.place(k, parent, run, position, towards, room, headroom)
 	local kind = KINDS[run.kind]
 	local frame = CFrame.lookAt(position, position + towards)
 	if kind.lean then
@@ -879,10 +915,29 @@ function Products.place(k, parent, run, position, towards, room)
 	local b = builder(k, parent, frame)
 	local body, backShape = kind.build(b, run)
 
+	-- Kinds drawn in game as sculpted meshes (one per brand, ServerStorage.PropMeshes,
+	-- named kind_Brand): ProductMeshService swaps them in when the template exists.
+	if kind.meshes and not body:GetAttribute("Mesh") then
+		body:SetAttribute("Mesh", run.kind .. "_" .. string.gsub(run.brand.Name, "%W", ""))
+		body:SetAttribute("MeshHeight", run.height + (kind.top or 0))
+		if kind.base then
+			body:SetAttribute("MeshBase", kind.base)
+		end
+	end
+
+	-- Short goods stacked up to the shelf above (two or three high).
+	if headroom and not kind.lean then
+		local step = run.height + (kind.top or 0) + 0.01
+		local stack = math.min(3, math.floor((headroom - 0.05) / step))
+		for level = 1, stack - 1 do
+			Products.place(k, parent, run, position + Vector3.new(0, level * step, 0), towards, room)
+		end
+	end
+
 	-- More of the same behind it, as plain bodies. Seen through the gaps, a bottle or jar
 	-- back there reads by its contents, so those are drawn in the colour of what is inside.
-	-- (Only boxes: behind a row of bottles the shelf barely shows, and they are many.)
-	if backShape == "block" and room and room > run.d then
+	-- (Only plain boxes: behind a row of bottles or meshes the shelf barely shows.)
+	if backShape == "block" and room and room > run.d and not kind.meshes then
 		local rows = math.min(MAX_BACK_ROWS, math.floor((room - run.d) / (run.d + ROW_GAP)))
 		local seeThrough = body.Transparency > 0
 		local style = {

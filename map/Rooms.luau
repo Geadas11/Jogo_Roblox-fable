@@ -922,41 +922,14 @@ return function(k, root)
 		end
 		local mirror = k:span(room, "Mirror", -90, 3.8, wall, -72, 7.4, wall + dir * 0.08, MIRROR)
 		k:mark(mirror, "Mirror", { Zone = zoneId, Normal = Kit.Vector3.new(0, 0, dir) })
-		-- Blood on the mirror: a handprint and a smear across it.
-		local mz = wall + dir * 0.09
-		local mgui, MW, MH = bloodSheet(
-			room,
-			-90,
-			3.8,
-			math.min(mz, mz + dir * 0.02),
-			-72,
-			7.4,
-			math.max(mz, mz + dir * 0.02),
-			if dir > 0 then "S" else "N"
-		)
-		handprint(mgui, MW, MH, 5.5, 2.2, 0.95, -8, false)
-		handprint(mgui, MW, MH, 12.6, 1.6, 0.9, 25, true)
-		splatter(mgui, MW, MH, 9, 2.9, 0.6)
 
-		-- Right of the sinks: the hand dryer, the paper towel dispenser and the towel bin.
-		local dryer = k:span(room, "HandDryer", -70, 3.6, wall, -68, 5.2, wall + dir * 0.8, P.dWhite)
-		fitting(dryer, "HandDryer", -69, 3.4, wall, dir)
+		-- Right next to the sinks: the paper towel dispenser, the towel bin under it.
 		local dispenser =
-			k:span(room, "PaperDispenser", -66.6, 3.8, wall, -65, 5.4, wall + dir * 0.6, P.dGrey)
-		fitting(dispenser, "TowelDispenser", -65.8, 3.6, wall, dir)
-		local towelBin = k:span(
-			room,
-			"TowelBinBase",
-			-67,
-			0,
-			wall + dir * 0.2,
-			-65,
-			2.6,
-			wall + dir * 1.4,
-			Kit.decor(P.dSteel)
-		)
-		fitting(towelBin, "TowelBin", -66, 0, wall + dir * 0.05, dir)
-
+			k:span(room, "PaperDispenser", -70.6, 3.8, wall, -69, 5.4, wall + dir * 0.6, P.dGrey)
+		fitting(dispenser, "TowelDispenser", -69.8, 3.6, wall, dir)
+		local towelBin =
+			k:span(room, "TowelBinBase", -70.8, 0, wall + dir * 0.2, -68.8, 2.6, wall + dir * 1.4, P.dSteel)
+		fitting(towelBin, "TowelBin", -69.8, 0, wall + dir * 0.05, dir)
 		-- Stalls along the west wall.
 		for index = 0, 3 do
 			local z1 = math.min(60, 60 + dir * 20) + 0.5 + index * 4.5 + (if dir > 0 then 1 else 0)
@@ -986,17 +959,8 @@ return function(k, root)
 			local facing = -dir
 			for index = 0, 4 do
 				local x = -88.5 + index * 3.6
-				local urinal = k:span(
-					room,
-					"Urinal",
-					x - 0.45,
-					1.6,
-					far - dir * 0.8,
-					x + 0.45,
-					3.6,
-					far,
-					Kit.decor(P.white)
-				)
+				local urinal =
+					k:span(room, "Urinal", x - 0.45, 1.6, far - dir * 0.8, x + 0.45, 3.6, far, P.white)
 				fitting(urinal, "Urinal", x, 1.2, far, facing)
 				k:span(
 					room,

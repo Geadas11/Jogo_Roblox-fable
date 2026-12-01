@@ -342,8 +342,8 @@ local function updateBeam()
 		beam = part
 	end
 	local part = beam :: Part
-	-- Held low and to the right, like a torch in your hand.
-	part.CFrame = camera.CFrame * CFrame.new(0.7, -0.6, -0.4)
+	-- Centred on the view, just below the eyes: the beam lands where you look.
+	part.CFrame = camera.CFrame * CFrame.new(0, -0.25, -0.3)
 	part.Parent = Workspace
 end
 
