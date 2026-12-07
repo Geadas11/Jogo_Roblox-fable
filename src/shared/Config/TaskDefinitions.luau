@@ -56,6 +56,14 @@ local Types: { [string]: TaskType } = {
 		Max = 4,
 		Weight = 2,
 	},
+	ReturnCarts = {
+		Module = "ReturnCarts",
+		Title = "Return the carts",
+		RewardPerUnit = 15,
+		Min = 2,
+		Max = 3,
+		Weight = 2,
+	},
 	InspectCoolers = {
 		Module = "Inspect",
 		Title = "Check the coolers",

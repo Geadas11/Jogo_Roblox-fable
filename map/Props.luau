@@ -68,7 +68,7 @@ function Props.cart(k, parent, x, z, alongX, ground)
 	for _, u in { u0 + 0.4, u1 - 0.4 } do
 		for _, v in { v0 + 0.35, v1 - 0.35 } do
 			local wx, wz = if alongX then x + u else x + v, if alongX then z + v else z + u
-			k:cyl(model, "Wheel", wx, ground, wz, 0.45, 0.15, P.dBlack, "x")
+			k:cyl(model, "Wheel", wx, ground, wz, 0.45, 0.15, P.dBlack, if alongX then "z" else "x")
 		end
 	end
 	return model

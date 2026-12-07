@@ -95,9 +95,9 @@ test("a goal inside an obstacle is replaced by the nearest free spot", function(
 	expect.truthy(distance(last, { x = -16, z = 0 }) < 5)
 end)
 
-test("somewhere sealed off is reported as unreachable", function()
-	-- The locked glass vestibule at the entrance.
-	expect.equal(grid:FindPath(-23, 46, 20, 86), nil)
+test("the entrance vestibule is reachable through the automatic doors", function()
+	-- The sliding doors open for anyone who walks up (SlidingDoorService).
+	expect.truthy(grid:FindPath(-23, 46, 20, 86))
 end)
 
 test("line of sight: shelving and walls block it, an open aisle and glass do not", function()

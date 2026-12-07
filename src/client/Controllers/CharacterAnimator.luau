@@ -457,15 +457,39 @@ end
 
 -- Parts that would block the view from inside the head: the head itself and anything
 -- worn on it (hats, hair, glasses).
+local HEAD_TYPES = {
+	[Enum.AccessoryType.Hat] = true,
+	[Enum.AccessoryType.Hair] = true,
+	[Enum.AccessoryType.Face] = true,
+	[Enum.AccessoryType.Eyebrow] = true,
+	[Enum.AccessoryType.Eyelash] = true,
+}
+local HEAD_ATTACHMENTS = {
+	HatAttachment = true,
+	HairAttachment = true,
+	FaceFrontAttachment = true,
+	FaceCenterAttachment = true,
+}
 local function onHead(part: BasePart, head: BasePart): boolean
 	if part == head then
 		return true
 	end
 	local accessory = part:FindFirstAncestorOfClass("Accessory")
-	if accessory then
-		local weld = part:FindFirstChild("AccessoryWeld")
-		if weld and weld:IsA("Weld") then
-			return weld.Part0 == head or weld.Part1 == head
+	if not accessory then
+		return false
+	end
+	if HEAD_TYPES[accessory.AccessoryType] then
+		return true
+	end
+	-- (Older avatars: an AccessoryWeld; newer ones: an AccessoryRigidConstraint and a
+	-- head attachment on the handle.)
+	local weld = part:FindFirstChild("AccessoryWeld")
+	if weld and weld:IsA("Weld") and (weld.Part0 == head or weld.Part1 == head) then
+		return true
+	end
+	for _, child in part:GetChildren() do
+		if child:IsA("Attachment") and HEAD_ATTACHMENTS[child.Name] then
+			return true
 		end
 	end
 	return false

@@ -20,7 +20,7 @@ return table.freeze({
 
 	-- Doors
 	Door = "Door", -- hinged leaf. Attributes: ClosedCFrame, OpenCFrame, Open, Zone
-	EntranceDoor = "EntranceDoor", -- sliding glass panel, locked during the shift
+	EntranceDoor = "EntranceDoor", -- automatic sliding glass leaf. Attributes: Set (Inner/Outer), Side
 	EmergencyExit = "EmergencyExit",
 
 	-- Work

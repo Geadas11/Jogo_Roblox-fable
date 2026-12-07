@@ -1,6 +1,7 @@
 -- The building shell: floors, walls with door and window openings, ceilings, roof,
 -- doors, shop windows and the glass entrance vestibule.
 
+local Kit = require("./Kit")
 local Layout = require("./Layout")
 local P = require("./Palette")
 
@@ -298,22 +299,45 @@ return function(k, root)
 		k:span(glazing, "WindowSill", window[1], 2.8, 79.4, window[2], 3, 80.6, P.dDarkSteel)
 	end
 
-	-- Entrance: inner and outer sliding doors, locked during the night shift --------------
+	-- Entrance: inner and outer automatic sliding doors -----------------------------------
+	-- Two framed glass leaves per door meet in the middle; a motion sensor over each side
+	-- opens them for anyone who comes near (SlidingDoorService). The leaves are solid in
+	-- the game but open on the navigation grid, since they open for whoever walks up.
+	local frame = Kit.decor(Kit.style(70, 74, 80, "Metal"))
 	for _, door in { { "Inner", 80 }, { "Outer", 92 } } do
+		local z = door[2]
 		for _, leaf in { { "West", 14, 20 }, { "East", 20, 26 } } do
-			local panel = k:span(
-				doors,
-				"Entrance" .. door[1] .. leaf[1],
-				leaf[2],
-				0,
-				door[2] - 0.15,
-				leaf[3],
-				9,
-				door[2] + 0.15,
-				P.glass
-			)
+			local x1, x2 = leaf[2], leaf[3]
+			local panel =
+				k:span(doors, "Entrance" .. door[1] .. leaf[1], x1, 0, z - 0.1, x2, 9, z + 0.1, P.glassDecor)
+			panel.CanCollide = true
+			panel.CanQuery = true
 			k:mark(panel, "EntranceDoor", { Set = door[1], Side = leaf[1] })
-			k:span(panel, "Frame", leaf[2], 8.6, door[2] - 0.25, leaf[3], 9, door[2] + 0.25, P.dDarkSteel)
+			-- Aluminium frame: stiles at both edges, rails at the top and the bottom.
+			k:span(panel, "Frame", x1, 0, z - 0.2, x1 + 0.35, 9, z + 0.2, frame)
+			k:span(panel, "Frame", x2 - 0.35, 0, z - 0.2, x2, 9, z + 0.2, frame)
+			k:span(panel, "Frame", x1, 8.6, z - 0.2, x2, 9, z + 0.2, frame)
+			k:span(panel, "Frame", x1, 0, z - 0.2, x2, 0.6, z + 0.2, frame)
+			-- A push bar across the middle.
+			k:span(panel, "Frame", x1 + 0.35, 3.3, z - 0.18, x2 - 0.35, 3.45, z + 0.18, frame)
+		end
+		-- The track over the door, and a motion sensor facing each way.
+		k:span(doors, "DoorTrack", 8, 9, z - 0.35, 32, 9.6, z + 0.35, P.dDarkSteel)
+		for _, side in { -1, 1 } do
+			local face = z + side * 0.35
+			k:span(doors, "MotionSensor", 19.2, 9.05, face, 20.8, 9.55, face + side * 0.35, P.dBlack)
+			local lamp = k:span(
+				doors,
+				"SensorLight",
+				19.85,
+				9.2,
+				face + side * 0.35,
+				20.15,
+				9.4,
+				face + side * 0.4,
+				P.neon(255, 60, 40)
+			)
+			lamp:SetAttribute("Set", door[1])
 		end
 	end
 

@@ -12,6 +12,7 @@
 -- While the menu is up the HUD is hidden and the camera belongs to the menu.
 
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TeleportService = game:GetService("TeleportService")
@@ -655,6 +656,7 @@ local function closeMenu()
 		return
 	end
 	inMenu = false
+	ProximityPromptService.Enabled = true
 	if menuTween then
 		menuTween:Cancel()
 		menuTween = nil
@@ -815,6 +817,8 @@ function MenuController.Start()
 		return
 	end
 	inMenu = true
+	-- No "Clock in" or other prompts floating over the menu.
+	ProximityPromptService.Enabled = false
 	HudController.GetScreen().Enabled = false
 	fade.BackgroundTransparency = 0
 	show(warningPage)

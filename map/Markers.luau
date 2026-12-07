@@ -239,7 +239,7 @@ return function(k, root)
 			{ Kind = "Queue", Lane = lane, Zone = "ShopFloor" }
 		)
 	end
-	k:marker(customers, "Entry", 20, 3, 74, "CustomerNode", { Kind = "Entry", Zone = "ShopFloor" })
+	k:marker(customers, "Entry", 20, 3, 99, "CustomerNode", { Kind = "Entry", Zone = "ParkingLot" })
 
 	-- Task positions -------------------------------------------------------------------------
 	local tasks = k:folder(markers, "TaskPoints")

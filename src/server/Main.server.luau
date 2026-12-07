@@ -21,6 +21,7 @@ local SERVICE_ORDER = {
 	"MatchService",
 	"InteractionService",
 	"DoorService",
+	"SlidingDoorService",
 	"CarryService",
 	"ToolService",
 	"ShiftManager",
