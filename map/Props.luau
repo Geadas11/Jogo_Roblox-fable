@@ -7,64 +7,68 @@ local Color3 = Kit.Color3
 
 local Props = {}
 
--- Shopping cart standing on height `ground`, pointing along X or Z.
+-- Shopping cart standing on height `ground`, pointing along X or Z (handle at the + end):
+-- a chrome wire basket on a chassis with four castors. One invisible box is its body
+-- (collision, the navigation grid); the wires are decoration.
+local WIRE = Kit.decor(Kit.style(196, 200, 206, "Metal", { reflect = 0.2 }))
+local CHASSIS = Kit.decor(Kit.style(120, 124, 130, "Metal"))
 function Props.cart(k, parent, x, z, alongX, ground)
 	ground = ground or 0
 	local model = k:model(parent, "ShoppingCart")
-	local sx, sz = 2.2, 3.6
-	if alongX then
-		sx, sz = sz, sx
+	local L, W, t = 3.6, 2.2, 0.06
+	-- (u along the cart, v across it, both from its centre.)
+	local function bar(name, u1, y1, v1, u2, y2, v2, style)
+		if alongX then
+			return k:span(model, name, x + u1, ground + y1, z + v1, x + u2, ground + y2, z + v2, style)
+		end
+		return k:span(model, name, x + v1, ground + y1, z + u1, x + v2, ground + y2, z + u2, style)
 	end
-	k:span(
-		model,
-		"Basket",
-		x - sx / 2,
-		ground + 1.3,
-		z - sz / 2,
-		x + sx / 2,
-		ground + 3.1,
-		z + sz / 2,
-		P.steel
-	)
-	k:span(
-		model,
-		"Frame",
-		x - sx / 2 + 0.2,
-		ground + 0.5,
-		z - sz / 2 + 0.2,
-		x + sx / 2 - 0.2,
-		ground + 0.7,
-		z + sz / 2 - 0.2,
-		P.dDarkSteel
-	)
-	if alongX then
-		k:span(
-			model,
-			"Handle",
-			x + sx / 2,
-			ground + 3.2,
-			z - sz / 2,
-			x + sx / 2 + 0.3,
-			ground + 3.4,
-			z + sz / 2,
-			P.dRed
-		)
-	else
-		k:span(
-			model,
-			"Handle",
-			x - sx / 2,
-			ground + 3.2,
-			z + sz / 2,
-			x + sx / 2,
-			ground + 3.4,
-			z + sz / 2 + 0.3,
-			P.dRed
-		)
+	local u0, u1, v0, v1 = -L / 2, L / 2, -W / 2, W / 2
+	local bottom, top = 1.3, 3.0
+	bar("Body", u0, 0.3, v0, u1, top, v1, Kit.style(0, 0, 0, "SmoothPlastic", { alpha = 1 }))
+	-- Basket floor and rails.
+	for v = v0, v1 + 0.01, 0.3 do
+		bar("Wire", u0, bottom, v - t / 2, u1, bottom + t, v + t / 2, WIRE)
 	end
-	for _, wx in { x - sx / 2 + 0.4, x + sx / 2 - 0.4 } do
-		for _, wz in { z - sz / 2 + 0.4, z + sz / 2 - 0.4 } do
-			k:cyl(model, "Wheel", wx, ground, wz, 0.5, 0.2, P.dBlack, "x")
+	for _, y in { bottom, (bottom + top) / 2, top - t } do
+		for _, v in { v0, v1 - t } do
+			bar("Wire", u0, y, v, u1, y + t, v + t, WIRE)
+		end
+		for _, u in { u0, u1 - t } do
+			bar("Wire", u, y, v0, u + t, y + t, v1, WIRE)
+		end
+	end
+	-- Upright wires on the sides and the ends.
+	for u = u0, u1 + 0.01, 0.3 do
+		for _, v in { v0, v1 - t } do
+			bar("Wire", u - t / 2, bottom, v, u + t / 2, top, v + t, WIRE)
+		end
+	end
+	for v = v0 + 0.3, v1 - 0.29, 0.3 do
+		for _, u in { u0, u1 - t } do
+			bar("Wire", u, bottom, v - t / 2, u + t, top, v + t / 2, WIRE)
+		end
+	end
+	-- Chassis: two rails, a lower tray and the legs.
+	for _, v in { v0 + 0.3, v1 - 0.4 } do
+		bar("Chassis", u0 + 0.2, 0.45, v, u1 - 0.2, 0.55, v + 0.1, CHASSIS)
+		for _, u in { u0 + 0.35, u1 - 0.45 } do
+			bar("Chassis", u, 0.45, v, u + 0.1, bottom, v + 0.1, CHASSIS)
+		end
+	end
+	for u = u0 + 0.5, u1 - 0.5, 0.4 do
+		bar("Wire", u - t / 2, 0.55, v0 + 0.3, u + t / 2, 0.55 + t, v1 - 0.3, WIRE)
+	end
+	-- Red handle on two posts at the + end.
+	for _, v in { v0 + 0.1, v1 - 0.18 } do
+		bar("Chassis", u1, top - 0.2, v, u1 + 0.3, top + 0.35, v + 0.08, CHASSIS)
+	end
+	bar("Handle", u1 + 0.22, top + 0.3, v0, u1 + 0.38, top + 0.46, v1, P.dRed)
+	-- Castors.
+	for _, u in { u0 + 0.4, u1 - 0.4 } do
+		for _, v in { v0 + 0.35, v1 - 0.35 } do
+			local wx, wz = if alongX then x + u else x + v, if alongX then z + v else z + u
+			k:cyl(model, "Wheel", wx, ground, wz, 0.45, 0.15, P.dBlack, "x")
 		end
 	end
 	return model

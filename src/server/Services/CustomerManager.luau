@@ -21,11 +21,13 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
 local CustomerConfig = require(Shared.Config.CustomerConfig)
 local Tags = require(Shared.Config.Tags)
+local Cart = require(Shared.Util.Cart)
 local Log = require(Shared.Util.Log)
 local Rng = require(Shared.Util.Rng)
 local MapGrid = require(script.Parent.Parent.Monster.MapGrid)
@@ -302,7 +304,103 @@ end
 -- The "Ask to leave" prompt of each customer in the store.
 local prompts: { [Model]: ProximityPrompt } = {}
 
+-- Carts: an ordinary customer often takes one from the row by the entrance, pushes it
+-- round the shop and puts it back on the way out.
+local CART_CHANCE = 0.7
+type Slot = { Cart: Model, Home: CFrame, Holder: Model? }
+local slots: { Slot } = {}
+local pushing: { [Model]: RBXScriptConnection } = {}
+
+local function loadCarts()
+	local map = Workspace:FindFirstChild("Map")
+	local front = map and map:FindFirstChild("FrontArea", true)
+	for _, model in (if front then front:GetChildren() else {}) do
+		local frame = if model:IsA("Model") and model.Name == "ShoppingCart" then Cart.Frame(model) else nil
+		if frame then
+			table.insert(slots, { Cart = model :: Model, Home = frame })
+		end
+	end
+	-- The cart at the handle end of the row first: no other cart is nested into it.
+	table.sort(slots, function(a, b)
+		return a.Home.Position:Dot(-a.Home.LookVector) > b.Home.Position:Dot(-b.Home.LookVector)
+	end)
+end
+
+-- Where a customer stands to take a cart from (or put it back in) its slot.
+local function standOf(slot: Slot): Vector3
+	return slot.Home.Position - slot.Home.LookVector * 3.6
+end
+
+-- Puts back whatever cart this customer holds (or was walking to take).
+local function release(model: Model)
+	local connection = pushing[model]
+	if connection then
+		connection:Disconnect()
+		pushing[model] = nil
+	end
+	for _, slot in slots do
+		if slot.Holder == model then
+			Cart.Place(slot.Cart, slot.Home)
+			Cart.SetSolid(slot.Cart, true)
+			slot.Holder = nil
+		end
+	end
+end
+
+-- Walks to the row and takes the free cart at its end. False if it did not get one.
+local function takeCart(model: Model, token: number): boolean
+	local slot: Slot? = nil
+	for _, candidate in slots do
+		if candidate.Holder == nil then
+			slot = candidate
+			break
+		end
+	end
+	local root = model:FindFirstChild("HumanoidRootPart")
+	if not slot or not root or not root:IsA("BasePart") then
+		return false
+	end
+	slot.Holder = model
+	local stand = standOf(slot)
+	if not walkTo(model, stand.X, stand.Z, token) then
+		release(model)
+		return false
+	end
+	face(model, slot.Home.Position.X, slot.Home.Position.Z)
+	task.wait(0.6)
+	if generation ~= token or not model.Parent then
+		release(model)
+		return false
+	end
+	Cart.SetSolid(slot.Cart, false)
+	local floor = slot.Home.Position.Y
+	local heading = slot.Home.LookVector
+	pushing[model] = RunService.Heartbeat:Connect(function()
+		local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+		if look.Magnitude < 0.01 then
+			return
+		end
+		-- The cart swings round after its pusher rather than snapping.
+		heading = heading:Lerp(look.Unit, 0.15).Unit
+		local at = Vector3.new(root.Position.X, floor, root.Position.Z) + heading * 3.4
+		Cart.Place(slot.Cart, CFrame.lookAt(at, at + heading))
+	end)
+	return true
+end
+
+-- Pushes the cart back to its slot and lets go of it.
+local function returnCart(model: Model, token: number)
+	for _, slot in slots do
+		if slot.Holder == model then
+			local stand = standOf(slot)
+			walkTo(model, stand.X, stand.Z, token)
+		end
+	end
+	release(model)
+end
+
 local function remove(model: Model)
+	release(model)
 	customers[model] = nil
 	prompts[model] = nil
 	if model.Parent then
@@ -312,6 +410,9 @@ end
 
 -- An ordinary visit: a few shelves, the checkout, out.
 local function shop(model: Model, token: number)
+	if rng:Next() < CART_CHANCE then
+		takeCart(model, token)
+	end
 	local browse = nodesOf("Browse")
 	for _ = 1, rng:Int(CustomerConfig.StopsMin, CustomerConfig.StopsMax) do
 		if #browse == 0 or ShiftManager.GetHour() >= CustomerConfig.LeaveHour then
@@ -335,6 +436,7 @@ local function shop(model: Model, token: number)
 			task.wait(rng:Int(3, 6))
 		end
 	end
+	returnCart(model, token)
 	local entries = nodesOf("Entry")
 	if #entries > 0 then
 		walkTo(model, entries[1].X, entries[1].Z, token)
@@ -570,6 +672,7 @@ function CustomerManager.Start()
 			})
 		end
 	end
+	loadCarts()
 	local created = Instance.new("Folder")
 	created.Name = "Customers"
 	created.Parent = Workspace

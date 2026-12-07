@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
 local EventConfig = require(Shared.Config.EventConfig)
 local Tags = require(Shared.Config.Tags)
+local Cart = require(Shared.Util.Cart)
 local Log = require(Shared.Util.Log)
 local Rng = require(Shared.Util.Rng)
 local Signal = require(Shared.Util.Signal)
@@ -296,7 +297,11 @@ handlers.CartRoll = function(_target, root)
 	local grid = MapGrid.Get()
 	-- Roll forward or back, wherever there is room.
 	local distance = rng:Int(4, 7)
-	local direction = start.LookVector * (if rng:Next() < 0.5 then 1 else -1)
+	local frame = Cart.Frame(cart)
+	if not frame then
+		return false
+	end
+	local direction = frame.LookVector * (if rng:Next() < 0.5 then 1 else -1)
 	local finish = start.Position + direction * distance
 	if grid and not grid:CanWalkLine(start.Position.X, start.Position.Z, finish.X, finish.Z) then
 		direction = -direction
@@ -328,12 +333,13 @@ end
 local function placeCarts()
 	local template: Model? = nil
 	for _, model in Workspace:GetDescendants() do
-		if model:IsA("Model") and model.Name == "ShoppingCart" then
+		if model:IsA("Model") and model.Name == "ShoppingCart" and Cart.Frame(model) then
 			template = model
 			break
 		end
 	end
-	if not template then
+	local grid = MapGrid.Get()
+	if not template or not grid then
 		return
 	end
 	local points = {}
@@ -342,40 +348,38 @@ local function placeCarts()
 			table.insert(points, point)
 		end
 	end
-	for _, point in rng:Sample(points, 2) do
-		local cart = (template :: Model):Clone()
-		cart.Name = "AbandonedCart"
-		-- Wheels on the floor: the marker floats half a stud above it, and the pivot sits
-		-- this far above the bottom of the cart.
-		local pivot = (template :: Model):GetPivot()
-		local boxCFrame, boxSize = (template :: Model):GetBoundingBox()
-		local pivotAboveBottom = pivot.Position.Y - (boxCFrame.Position.Y - boxSize.Y / 2)
-		local floor = point.Position.Y - 0.5
-		local rotation = pivot - pivot.Position
-		local x, z = point.Position.X, point.Position.Z
-		-- Pointed somewhere it has room to roll (forward or back), so it can move later.
-		local grid = MapGrid.Get()
-		local placed = CFrame.new(x, floor + pivotAboveBottom, z)
-			* CFrame.Angles(0, rng:Next() * math.pi * 2, 0)
-			* rotation
-		if grid then
-			for _ = 1, 16 do
-				local look = placed.LookVector
-				if
-					grid:CanWalkLine(x, z, x + look.X * 7, z + look.Z * 7)
-					or grid:CanWalkLine(x, z, x - look.X * 7, z - look.Z * 7)
-				then
-					break
-				end
-				placed = CFrame.new(x, floor + pivotAboveBottom, z)
-					* CFrame.Angles(0, rng:Next() * math.pi * 2, 0)
-					* rotation
+	-- Square to the aisle, clear of the shelves on both sides, with room to roll later.
+	local function fits(x: number, z: number, look: Vector3): boolean
+		local side = Vector3.new(-look.Z, 0, look.X)
+		for _, offset in { 0, 1.3, -1.3 } do
+			local a = Vector3.new(x, 0, z) + side * offset - look * 2.4
+			local b = Vector3.new(x, 0, z) + side * offset + look * 2.4
+			if not grid:CanWalkLine(a.X, a.Z, b.X, b.Z) then
+				return false
 			end
 		end
-		cart:PivotTo(placed)
-		cart.Parent = Workspace
-		table.insert(carts, cart)
-		table.insert(spawned, cart)
+		return grid:CanWalkLine(x, z, x + look.X * 7, z + look.Z * 7)
+			or grid:CanWalkLine(x, z, x - look.X * 7, z - look.Z * 7)
+	end
+	for _, point in rng:Sample(points, 2) do
+		local x, z = point.Position.X, point.Position.Z
+		local turn = rng:Int(0, 3)
+		for step = 0, 3 do
+			local angle = (turn + step) * math.pi / 2
+			local look = Vector3.new(math.sin(angle), 0, math.cos(angle))
+			if fits(x, z, look) then
+				local cart = (template :: Model):Clone()
+				cart.Name = "AbandonedCart"
+				Cart.SetSolid(cart, true)
+				-- (The marker floats half a stud above the floor.)
+				local floor = Vector3.new(x, point.Position.Y - 0.5, z)
+				Cart.Place(cart, CFrame.lookAt(floor, floor + look))
+				cart.Parent = Workspace
+				table.insert(carts, cart)
+				table.insert(spawned, cart)
+				break
+			end
+		end
 	end
 end
 
