@@ -10,6 +10,7 @@
 --   walk   a tired night-shift walk: modest stride, arms barely swinging
 --   run    long stride, knees high, elbows bent, body leaning forward
 --   carry  both arms forward around whatever is held (players' "Carrying" attribute)
+--   push   both arms forward and low, on the handle of a shopping cart (NPC "Pushing")
 --
 -- Because it is driven by real movement, every client sees the same thing without any
 -- network traffic. For the local player it also shows their own body in first person
@@ -251,7 +252,9 @@ local function pose(rig: Rig, dt: number, now: number)
 		and carriedKind ~= ""
 		and not holdingBag
 		and not holdingBroom
-	) or rig.Model:GetAttribute("Carrying") == true
+	)
+		or rig.Model:GetAttribute("Carrying") == true
+		or rig.Model:GetAttribute("Pushing") == true
 	rig.Carry = ease(rig.Carry, if carrying then 1 else 0, 10, dt)
 	rig.Hold = ease(rig.Hold, if holdingBag then 1 else 0, 10, dt)
 	rig.Broom = ease(rig.Broom, if holdingBroom then 1 else 0, 8, dt)
@@ -308,8 +311,10 @@ local function pose(rig: Rig, dt: number, now: number)
 	local kneeLeft = kneeAmp * math.max(0, math.sin(p + 0.9))
 
 	-- Carrying: both arms forward around the item, elbows a little bent.
-	local carryShoulder = 1.25 * carry
-	local carryElbow = 0.35 * carry
+	-- (Pushing a cart: lower, the hands on its handle at waist height.)
+	local pushing = rig.Model:GetAttribute("Pushing") == true
+	local carryShoulder = (if pushing then 0.95 else 1.25) * carry
+	local carryElbow = (if pushing then 0.2 else 0.35) * carry
 	-- Holding a bag: the right arm out in front, the hand up at the knot (CarryService
 	-- hangs the bag there); it stops swinging. The left arm swings as usual.
 	local hold = rig.Hold

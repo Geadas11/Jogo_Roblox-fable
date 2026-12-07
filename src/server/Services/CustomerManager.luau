@@ -337,6 +337,7 @@ local function release(model: Model)
 	if connection then
 		connection:Disconnect()
 		pushing[model] = nil
+		model:SetAttribute("Pushing", nil)
 	end
 	for _, slot in slots do
 		if slot.Holder == model then
@@ -373,6 +374,7 @@ local function takeCart(model: Model, token: number): boolean
 		return false
 	end
 	Cart.SetSolid(slot.Cart, false)
+	model:SetAttribute("Pushing", true)
 	local floor = slot.Home.Position.Y
 	local heading = slot.Home.LookVector
 	pushing[model] = RunService.Heartbeat:Connect(function()
@@ -382,7 +384,7 @@ local function takeCart(model: Model, token: number): boolean
 		end
 		-- The cart swings round after its pusher rather than snapping.
 		heading = heading:Lerp(look.Unit, 0.15).Unit
-		local at = Vector3.new(root.Position.X, floor, root.Position.Z) + heading * 3.4
+		local at = Vector3.new(root.Position.X, floor, root.Position.Z) + heading * 3.65
 		Cart.Place(slot.Cart, CFrame.lookAt(at, at + heading))
 	end)
 	return true
