@@ -485,7 +485,7 @@ return function(k, root)
 	k:text(staffOnly, "E", "STAFF ONLY")
 	local restrooms = k:span(signs, "RestroomSign", -59.45, 7.8, 55, -59.3, 9.2, 64, P.dBlue)
 	k:text(restrooms, "E", "RESTROOMS")
-	local stockSign = k:span(signs, "StockRoomSign", -24, 8.8, -29.45, -16, 9.8, -29.3, P.dRed)
+	local stockSign = k:span(signs, "StockRoomSign", -24, 10.1, -29.45, -16, 11.1, -29.3, P.dRed)
 	k:text(stockSign, "S", "EMPLOYEES ONLY")
 
 	local exitSign = k:span(signs, "ExitSignEast", 99.3, 7.8, 53, 99.45, 8.8, 56, P.neon(70, 220, 110))
