@@ -95,7 +95,32 @@ local function page(name: string): Frame
 		-- Above the fade, which only darkens the 3D view between camera shots.
 		ZIndex = 2,
 		Parent = gui,
+	}, {
+		-- Pages open with a small push towards you (see show).
+		Theme.create("UIScale", { Name = "Pop" }),
 	}) :: Frame
+end
+
+-- Darkens the game behind a page opened during play (settings, help).
+local function backdrop(target: Frame)
+	Theme.create("Frame", {
+		Name = "Backdrop",
+		Size = UDim2.new(1, 0, 1, 0),
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		BackgroundTransparency = 0.35,
+		BorderSizePixel = 0,
+		ZIndex = 0,
+		Parent = target,
+	}, {
+		-- Darker at the edges.
+		Theme.create("UIGradient", {
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0),
+				NumberSequenceKeypoint.new(0.5, 0.5),
+				NumberSequenceKeypoint.new(1, 0),
+			}),
+		}),
+	})
 end
 
 local function menuButton(text: string, order: number, parent: Instance, onClick: () -> ()): TextButton
@@ -113,18 +138,39 @@ local function menuButton(text: string, order: number, parent: Instance, onClick
 		Text = text,
 		LayoutOrder = order,
 		Parent = parent,
-	}, {
-		Theme.create("UIPadding", { PaddingLeft = UDim.new(0, 14) }),
 	}) :: TextButton
-	-- Hover: the line lights up and slides a little, like a selected menu entry.
+	local padding = Theme.create("UIPadding", { PaddingLeft = UDim.new(0, 14), Parent = button }) :: UIPadding
+	-- A blood-red bar that grows down the left edge of the selected entry.
+	local bar = Theme.create("Frame", {
+		Name = "Bar",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, -14, 0.5, 0),
+		Size = UDim2.new(0, 3, 0, 0),
+		BackgroundColor3 = Theme.Colors.Accent,
+		BorderSizePixel = 0,
+		Parent = button,
+	}) :: Frame
+	-- Hover: the line lights up, slides right and stutters once, like a bad bulb.
 	local function highlight(on: boolean)
-		TweenService:Create(button, TweenInfo.new(0.15), {
+		local info = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		TweenService:Create(button, info, {
 			TextColor3 = if on then Theme.Colors.Text else Theme.Colors.TextDim,
-			BackgroundTransparency = if on then 0.9 else 1,
+			BackgroundTransparency = if on then 0.92 else 1,
 		}):Play()
+		TweenService:Create(padding, info, { PaddingLeft = UDim.new(0, if on then 26 else 14) }):Play()
+		TweenService:Create(bar, info, { Size = UDim2.new(0, 3, if on then 0.7 else 0, 0) }):Play()
 	end
 	button.MouseEnter:Connect(function()
 		highlight(true)
+		task.spawn(function()
+			button.TextTransparency = 0.7
+			task.wait(0.05)
+			button.TextTransparency = 0
+			task.wait(0.06)
+			button.TextTransparency = 0.4
+			task.wait(0.03)
+			button.TextTransparency = 0
+		end)
 	end)
 	button.MouseLeave:Connect(function()
 		highlight(false)
@@ -149,13 +195,22 @@ local function smallButton(text: string, properties: { [string]: any }, onClick:
 	local button = Theme.create("TextButton", defaults, {
 		Theme.create("UICorner", { CornerRadius = UDim.new(0, 6) }),
 	}) :: TextButton
+	Theme.hover(button)
 	button.Activated:Connect(onClick)
 	return button
 end
 
 local function show(target: Frame?)
 	for _, frame in { warningPage, menuPage, helpPage, settingsPage, roomsPage } do
+		local opening = frame == target and not frame.Visible
 		frame.Visible = frame == target
+		local pop = frame:FindFirstChild("Pop")
+		if opening and pop and pop:IsA("UIScale") then
+			pop.Scale = 0.94
+			TweenService:Create(pop, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+				Scale = 1,
+			}):Play()
+		end
 	end
 end
 
@@ -380,6 +435,7 @@ local closeSettings: () -> () = function() end
 
 local function buildSettings()
 	settingsPage = page("Settings")
+	backdrop(settingsPage)
 	settingsPage.ZIndex = 5
 	local panel = Theme.panel({
 		Name = "Panel",
@@ -548,6 +604,25 @@ local function buildMenu(onSolo: () -> (), onMulti: () -> (), onHelp: () -> (), 
 			}),
 		}),
 	})
+	-- A heavy vignette: the corners of the screen sink into black.
+	for _, rotation in { 90, -90 } do
+		Theme.create("Frame", {
+			Name = "Vignette",
+			Size = UDim2.new(1, 0, 1, 0),
+			BackgroundColor3 = Color3.new(0, 0, 0),
+			BorderSizePixel = 0,
+			Parent = menuPage,
+		}, {
+			Theme.create("UIGradient", {
+				Rotation = rotation,
+				Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 0.2),
+					NumberSequenceKeypoint.new(0.3, 1),
+					NumberSequenceKeypoint.new(1, 1),
+				}),
+			}),
+		})
+	end
 	local column = Theme.create("Frame", {
 		Name = "Column",
 		AnchorPoint = Vector2.new(0, 0.5),
@@ -607,6 +682,7 @@ end
 
 local function buildHelp(onBack: () -> ())
 	helpPage = page("Help")
+	backdrop(helpPage)
 	local panel = Theme.panel({
 		Name = "Panel",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -797,6 +873,21 @@ function MenuController.Init()
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 end
 
+local frozen = false
+
+-- Roblox's movement controls (PlayerModule), or nil where there are none (tests).
+local function playerControls(): any
+	local scripts = Players.LocalPlayer:FindFirstChild("PlayerScripts")
+	local module = scripts and scripts:FindFirstChild("PlayerModule")
+	if not module then
+		return nil
+	end
+	local ok, controls = pcall(function()
+		return (require(module :: ModuleScript) :: any):GetControls()
+	end)
+	return if ok then controls else nil
+end
+
 function MenuController.Start()
 	-- While playing, Roblox's mouse cursor is hidden: the dot in the middle of the screen
 	-- is all you aim with. It comes back whenever a menu needs clicking.
@@ -815,6 +906,19 @@ function MenuController.Start()
 		end
 		if needsCursor and UserInputService.MouseBehavior ~= Enum.MouseBehavior.Default then
 			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+		end
+		-- Settings / help open during play: you stand still (the night goes on).
+		local paused = not inMenu and (settingsPage.Visible or helpPage.Visible)
+		if paused ~= frozen then
+			frozen = paused
+			local controls = playerControls()
+			if controls then
+				if paused then
+					controls:Disable()
+				else
+					controls:Enable()
+				end
+			end
 		end
 	end)
 	local arrived = arrival()
@@ -850,6 +954,22 @@ function MenuController.Start()
 	musicTo(1, 4)
 
 	-- The title stutters now and then, like a sign with a bad contact.
+	-- Now and then the store's lights behind the menu stutter and almost go out.
+	task.spawn(function()
+		while inMenu do
+			task.wait(9 + math.random() * 14)
+			if not inMenu or warningPage.Visible then
+				continue
+			end
+			for _ = 1, math.random(2, 4) do
+				fade.BackgroundTransparency = 0.15 + math.random() * 0.3
+				task.wait(0.04 + math.random() * 0.08)
+				fade.BackgroundTransparency = 1
+				task.wait(0.05 + math.random() * 0.15)
+			end
+		end
+	end)
+
 	local title = menuPage:FindFirstChild("Column") and (menuPage :: any).Column:FindFirstChild("Title")
 	if title and title:IsA("TextLabel") then
 		task.spawn(function()

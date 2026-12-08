@@ -200,11 +200,26 @@ local function update(mirror: Mirror, camera: Camera)
 	end
 	local gui = mirror.Gui :: SurfaceGui
 	gui.Enabled = true
-	-- Looking from the eye through the middle of the glass, the frustum just covering it.
-	local view = mirror.Camera :: Camera
-	view.CFrame = CFrame.lookAt(eye, centre - n * 0.01)
-	view.FieldOfView = math.clamp(math.deg(2 * math.atan(height / 2 / distance)), 5, 110)
-	local _ = width
+	-- A real mirror is an off-centre window: the view always points straight into the
+	-- glass (never turning with you), centred on the point of the glass right in front of
+	-- your eye. The picture is drawn larger than the glass, around that point, and the
+	-- glass shows just its own part of it. So the reflection stays put as you walk past
+	-- instead of swinging round.
+	local camera3d = mirror.Camera :: Camera
+	camera3d.CFrame = CFrame.lookAt(eye, eye - n)
+	local right = camera3d.CFrame.RightVector
+	local foot = eye - n * distance - centre
+	-- The foot point on the glass, in studs from its top-left corner.
+	local fx = foot:Dot(right) + width / 2
+	local fy = height / 2 - foot.Y
+	local halfWidth = math.max(fx, width - fx) + 0.05
+	local halfHeight = math.max(fy, height - fy) + 0.05
+	camera3d.FieldOfView = math.clamp(math.deg(2 * math.atan(halfHeight / distance)), 1, 120)
+	local pixels = (mirror.Gui :: SurfaceGui).PixelsPerStud
+	local view = mirror.View :: ViewportFrame
+	view.AnchorPoint = Vector2.new(0.5, 0.5)
+	view.Position = UDim2.fromOffset(fx * pixels, fy * pixels)
+	view.Size = UDim2.fromOffset(halfWidth * 2 * pixels, halfHeight * 2 * pixels)
 
 	-- The people in front of it.
 	local characters: { Model } = {}

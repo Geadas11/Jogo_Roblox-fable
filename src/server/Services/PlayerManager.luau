@@ -92,6 +92,13 @@ end
 
 function PlayerManager.Init()
 	Net.On("ClientReady", onClientReady)
+	-- Where each player looks, for everyone else's view of their head.
+	Net.On("Look", function(player: Player, pitch: number)
+		local character = player.Character
+		if character then
+			character:SetAttribute("LookPitch", pitch)
+		end
+	end)
 end
 
 function PlayerManager.Start()

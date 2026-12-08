@@ -49,6 +49,7 @@ local function button(text: string, properties: { [string]: any }, onClick: () -
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		}),
 	}) :: TextButton
+	Theme.hover(result)
 	result.Activated:Connect(onClick)
 	return result
 end

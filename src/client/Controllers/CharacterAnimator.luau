@@ -24,6 +24,7 @@ local Workspace = game:GetService("Workspace")
 local Settings = require(script.Parent.Parent.Settings)
 local AudioConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.AudioConfig)
 local AudioController = require(script.Parent.AudioController)
+local Net = require(script.Parent.Parent.Net)
 
 local CharacterAnimator = {}
 
@@ -78,6 +79,8 @@ type Rig = {
 	-- 0..1: curled up under a desk (eased towards CurlTarget).
 	Curl: number,
 	CurlTarget: number,
+	-- Where the head points up (+) or down (-), radians, eased. Players only.
+	Pitch: number,
 }
 
 -- The curled-up pose under a desk (R15 joint transforms), found by measuring the joints
@@ -195,6 +198,7 @@ local function track(model: Model, player: Player?)
 		StepDip = 0,
 		Curl = 0,
 		CurlTarget = 0,
+		Pitch = 0,
 	}
 end
 
@@ -353,6 +357,7 @@ local function pose(rig: Rig, dt: number, now: number)
 			rig,
 			"Waist",
 			blend(CFrame.Angles(-0.05 * run * move + breath * 0.02, -s * 0.08 * move, bagLean), CURL.Waist)
+				* CFrame.Angles(if rig.Player == Players.LocalPlayer then 0 else rig.Pitch * 0.25, 0, 0)
 		)
 		-- A suspicious customer's head hanging over at an angle no neck allows.
 		local headTilt = if rig.Model:GetAttribute("Anomaly") == "HeadTilt"
@@ -361,7 +366,9 @@ local function pose(rig: Rig, dt: number, now: number)
 		set(
 			rig,
 			"Neck",
-			blend(CFrame.Angles(lean * 0.6 + breath * 0.015, rig.GlanceYaw, 0), CURL.Neck) * headTilt
+			blend(CFrame.Angles(lean * 0.6 + breath * 0.015, rig.GlanceYaw, 0), CURL.Neck)
+				* headTilt
+				* CFrame.Angles(rig.Pitch * 0.75, 0, 0)
 		)
 		set(rig, "RightHip", blend(CFrame.Angles(-s * hipAmp, 0, 0), CURL.RightHip))
 		set(rig, "LeftHip", blend(CFrame.Angles(s * hipAmp, 0, 0), CURL.LeftHip))
@@ -418,7 +425,7 @@ local function pose(rig: Rig, dt: number, now: number)
 		)
 		set(rig, "RightHip", blend(CFrame.Angles(0, 0, -s * hipAmp), CFrame.Angles(0, 0, 1.45)))
 		set(rig, "LeftHip", blend(CFrame.Angles(0, 0, -s * hipAmp), CFrame.Angles(0, 0, -1.45)))
-		set(rig, "Neck", CFrame.Angles(0, 0, rig.GlanceYaw))
+		set(rig, "Neck", CFrame.Angles(-rig.Pitch * 0.8, 0, rig.GlanceYaw))
 	end
 
 	-- The broom in the hand: it sways a little as you walk, and swings while sweeping.
@@ -603,6 +610,12 @@ end
 
 -- Frame -------------------------------------------------------------------------------------------
 
+-- How far up (+) or down (-) the camera looks, in radians, kept to what a neck can do.
+local LOOK_LIMIT = 1.1
+local function lookPitch(camera: Camera): number
+	return math.clamp(math.asin(math.clamp(camera.CFrame.LookVector.Y, -1, 1)), -LOOK_LIMIT, LOOK_LIMIT)
+end
+
 -- Joints are posed after Roblox's Animator has run for the frame (PreSimulation):
 -- earlier, the Animator would reset them to the rest pose before they are drawn.
 local function frame(dt: number)
@@ -619,6 +632,11 @@ local function frame(dt: number)
 			continue
 		end
 		if (rig.Root.Position - origin).Magnitude <= MAX_DISTANCE then
+			-- Where they look: your own camera, everyone else's from the server.
+			local pitch = if rig.Player == Players.LocalPlayer and camera
+				then lookPitch(camera)
+				else tonumber(model:GetAttribute("LookPitch")) or 0
+			rig.Pitch = ease(rig.Pitch, if rig.Player then pitch else 0, 10, dt)
 			pose(rig, dt, now)
 		end
 	end
@@ -655,6 +673,22 @@ function CharacterAnimator.Start()
 	-- The first-person view (camera offset, own body) goes with the camera.
 	RunService.RenderStepped:Connect(firstPerson)
 	RunService:BindToRenderStep("NSSHeadSway", Enum.RenderPriority.Camera.Value + 2, applyRoll)
+	-- Tell the server where you look (a few times a second, only when it changes), so the
+	-- others see your head turn up and down.
+	task.spawn(function()
+		local sent = 0
+		while true do
+			task.wait(0.2)
+			local camera = Workspace.CurrentCamera
+			if camera and Players.LocalPlayer.Character then
+				local pitch = math.round(lookPitch(camera) * 20) / 20
+				if math.abs(pitch - sent) >= 0.05 then
+					sent = pitch
+					Net.FireServer("Look", pitch)
+				end
+			end
+		end
+	end)
 end
 
 -- For tests.

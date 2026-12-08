@@ -114,6 +114,15 @@ local Definitions: { [string]: Definition } = {
 		rate = { burst = 2, perSecond = 0.2 },
 	},
 
+	-- Where the player looks, up (+) or down (-), radians (CharacterAnimator). The server
+	-- puts it on the character (attribute LookPitch) so everyone sees the head follow.
+	Look = {
+		kind = "Event",
+		from = "Client",
+		args = { Check.numberRange(-1.2, 1.2) },
+		rate = { burst = 6, perSecond = 6 },
+	},
+
 	-- Multiplayer rooms (MatchService). Create / join / start answer `(ok, error text?)`.
 	-- RoomCreate: (name, private, password). RoomJoin: (room id, password).
 	RoomCreate = {
