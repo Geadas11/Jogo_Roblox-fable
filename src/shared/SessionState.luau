@@ -26,6 +26,9 @@ type KeySpec = {
 local KEYS: { [string]: KeySpec } = {
 	-- Copied from GameConfig by the server at boot.
 	BuildVersion = { default = "" },
+	-- A lobby server: only the main menu runs here (the store is its backdrop, nothing is
+	-- simulated); every game is played in a reserved server of its own. Set at boot.
+	Lobby = { default = false },
 	-- Where the session is in its loop. Driven by GameManager.
 	Phase = { default = "Lobby", allowed = { "Lobby", "Shift", "Results" } },
 	-- Current hour of the shift: 0 = 12 AM ... 6 = 6 AM (shift over). Driven by ShiftManager.

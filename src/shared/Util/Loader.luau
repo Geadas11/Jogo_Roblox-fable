@@ -25,7 +25,13 @@ export type Lifecycle = {
 
 local Loader = {}
 
-function Loader.Run(container: Instance, order: { string }, log: Logger): { [string]: Lifecycle }
+-- `skipped`: modules deliberately left out of this run (not required, not warned about).
+function Loader.Run(
+	container: Instance,
+	order: { string },
+	log: Logger,
+	skipped: { string }?
+): { [string]: Lifecycle }
 	local modules: { [string]: Lifecycle } = {}
 
 	-- 1. Require, in order.
@@ -52,7 +58,11 @@ function Loader.Run(container: Instance, order: { string }, log: Logger): { [str
 
 	-- A module that exists but is not listed would silently never run. Say so.
 	for _, child in container:GetChildren() do
-		if child:IsA("ModuleScript") and not modules[child.Name] then
+		if
+			child:IsA("ModuleScript")
+			and not modules[child.Name]
+			and not table.find(skipped or {}, child.Name)
+		then
 			log:Warn(
 				"%s exists in %s but is not in the boot order; it will not run",
 				child.Name,

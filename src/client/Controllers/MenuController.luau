@@ -24,6 +24,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local SettingsConfig = require(Shared.Config.SettingsConfig)
+local SessionState = require(Shared.SessionState)
 local Signal = require(Shared.Util.Signal)
 local Net = require(script.Parent.Parent.Net)
 local Settings = require(script.Parent.Parent.Settings)
@@ -77,7 +78,7 @@ local menuTween: Tween? = nil
 
 -- Slow camera moves through the store for the menu background: from, to, look at.
 local SHOTS = {
-	{ Vector3.new(20, 9, 72), Vector3.new(20, 7.5, 56), Vector3.new(20, 4, 0) },
+	{ Vector3.new(20, 8.2, 64), Vector3.new(20, 7.2, 50), Vector3.new(20, 4, 0) },
 	{ Vector3.new(-23, 5.6, 44), Vector3.new(-23, 5.6, 12), Vector3.new(-23, 4, -30) },
 	{ Vector3.new(60, 6.5, -22), Vector3.new(30, 6.5, -22), Vector3.new(-20, 4, -22) },
 	{ Vector3.new(-82, 8, -42), Vector3.new(-50, 8, -46), Vector3.new(-10, 3, -62) },
@@ -806,9 +807,38 @@ function MenuController.Init()
 	local openRooms = RoomsPage.Build(roomsPage, function()
 		show(menuPage)
 	end, closeMenu)
+	local status = Theme.label({
+		Name = "Status",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 84, 1, -40),
+		Size = UDim2.new(0, 420, 0, 22),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextSize = 16,
+		TextColor3 = Theme.Colors.Warning,
+		Text = "",
+	})
+	local opening = false
 	buildMenu(function()
+		if not SessionState.Get("Lobby") then
+			-- Studio: play right here.
+			Net.FireServer("RequestSolo")
+			closeMenu()
+			return
+		end
+		-- A lobby: the game is on its way in a server of its own; the menu stays up until
+		-- the teleport takes the player there.
+		if opening then
+			return
+		end
+		opening = true
+		status.Text = "Opening your store..."
 		Net.FireServer("RequestSolo")
-		closeMenu()
+		task.delay(20, function()
+			if inMenu and opening then
+				opening = false
+				status.Text = "Could not open your store. Try again."
+			end
+		end)
 	end, function()
 		show(roomsPage)
 		openRooms()
@@ -817,6 +847,7 @@ function MenuController.Init()
 	end, function()
 		show(settingsPage)
 	end)
+	status.Parent = menuPage
 	buildHelp(function()
 		show(menuPage)
 	end)
@@ -946,10 +977,11 @@ function MenuController.Start()
 	HudController.GetScreen().Enabled = false
 	fade.BackgroundTransparency = 0
 	show(warningPage)
+	-- The camera starts moving when the menu comes up, so the first shot is seen whole.
 	playWarning(function()
 		show(menuPage)
+		startCamera()
 	end)
-	startCamera()
 	menuMusic = AudioController.Loop("MenuMusic")
 	musicTo(1, 4)
 

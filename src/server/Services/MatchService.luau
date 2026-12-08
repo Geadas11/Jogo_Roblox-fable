@@ -11,18 +11,18 @@
 --                   (teleport data Mode = "Room"), where they wake up at the table
 --                   together.
 --
--- Teleports only work in a published game. In Studio, or when the player is already
--- alone here, they simply keep playing in this server.
+-- Teleports only work in a published game, from a lobby server (see Main). In Studio
+-- the player simply keeps playing in this server.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local TeleportService = game:GetService("TeleportService")
 local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage.Shared
 local GameConfig = require(Shared.Config.GameConfig)
 local Log = require(Shared.Util.Log)
+local SessionState = require(Shared.SessionState)
 local Net = require(script.Parent.Parent.Net)
 
 local log = Log.new("Match")
@@ -41,13 +41,9 @@ function MatchService.PlaySolo(player: Player): boolean
 	if leaving[player] then
 		return false
 	end
-	if #Players:GetPlayers() <= 1 then
-		-- Already alone: this server is their single-player game.
+	if not SessionState.Get("Lobby") then
+		-- Studio (or already in a game server): play right here.
 		return true
-	end
-	if RunService:IsStudio() then
-		tell(player, "Single player needs the published game; playing in this server instead.")
-		return false
 	end
 	leaving[player] = true
 	local ok, message = pcall(function()
@@ -206,8 +202,8 @@ function MatchService.StartRoom(player: Player): string?
 		return nil
 	end
 	local members = table.clone(room.Members)
-	if RunService:IsStudio() then
-		-- No reserved servers in Studio: the room plays in this server.
+	if not SessionState.Get("Lobby") then
+		-- Not a lobby (Studio): the room plays in this server.
 		for _, member in members do
 			leave(member)
 			Net.FireClient(member, "RoomStarted")
