@@ -168,8 +168,16 @@ local function actor(mirror: Mirror, model: Model)
 	end
 	local pairsList = {}
 	for _, original in model:GetDescendants() do
+		-- In a mirror your left arm looks like a right arm: the reflection of a Left part
+		-- is drawn with the copy of the matching Right part (and the other way round).
+		-- Mirroring each part in place would turn arms and legs inside out.
+		local name = original.Name
+		local swapped = if string.sub(name, 1, 4) == "Left"
+			then "Right" .. string.sub(name, 5)
+			elseif string.sub(name, 1, 5) == "Right" then "Left" .. string.sub(name, 6)
+			else name
 		local copy = if original:IsA("BasePart") and original.Parent
-			then byKey[original.Parent.Name .. "/" .. original.Name]
+			then byKey[original.Parent.Name .. "/" .. swapped] or byKey[original.Parent.Name .. "/" .. name]
 			else nil
 		if copy then
 			copy.Anchored = true
