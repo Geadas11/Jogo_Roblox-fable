@@ -99,7 +99,15 @@ local function build(mirror: Mirror)
 	view.LightColor = Color3.fromRGB(190, 180, 150)
 	view.LightDirection = Vector3.new(0, -1, 0)
 	view.ImageColor3 = Color3.fromRGB(210, 212, 196)
-	view.Parent = gui
+	-- The picture is larger than the glass (see update); this frame cuts it to the glass.
+	local clip = Instance.new("Frame")
+	clip.Name = "Glass"
+	clip.Size = UDim2.new(1, 0, 1, 0)
+	clip.BackgroundColor3 = Color3.fromRGB(10, 10, 9)
+	clip.BorderSizePixel = 0
+	clip.ClipsDescendants = true
+	clip.Parent = gui
+	view.Parent = clip
 	local camera = Instance.new("Camera")
 	camera.Parent = view
 	view.CurrentCamera = camera
