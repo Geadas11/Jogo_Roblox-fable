@@ -114,6 +114,47 @@ local Definitions: { [string]: Definition } = {
 		rate = { burst = 2, perSecond = 0.2 },
 	},
 
+	-- Multiplayer rooms (MatchService). Create / join / start answer `(ok, error text?)`.
+	-- RoomCreate: (name, private, password). RoomJoin: (room id, password).
+	RoomCreate = {
+		kind = "Function",
+		from = "Client",
+		args = { Check.string(40), Check.boolean, Check.string(32) },
+		rate = { burst = 3, perSecond = 0.3 },
+	},
+	RoomJoin = {
+		kind = "Function",
+		from = "Client",
+		args = { Check.integerRange(1, 2 ^ 30), Check.string(32) },
+		rate = { burst = 4, perSecond = 0.5 },
+	},
+	RoomStart = {
+		kind = "Function",
+		from = "Client",
+		args = {},
+		rate = { burst = 2, perSecond = 0.2 },
+	},
+	-- Leave the room you are in; also asks for the room list to be sent again.
+	RoomLeave = {
+		kind = "Event",
+		from = "Client",
+		args = {},
+		rate = { burst = 4, perSecond = 1 },
+	},
+	-- Every room in this server: { { Id, Name, Private, Host (user id), Members = { { UserId, Name } } } }.
+	-- Passwords never leave the server.
+	Rooms = {
+		kind = "Event",
+		from = "Server",
+		args = {},
+	},
+	-- The host started and teleports are not possible (Studio): play in this server.
+	RoomStarted = {
+		kind = "Event",
+		from = "Server",
+		args = {},
+	},
+
 	-- Something strange happened (EventManager): (kind: string, data: table).
 	-- Clients play the sound / effect; anything that changes the world was already done
 	-- by the server.

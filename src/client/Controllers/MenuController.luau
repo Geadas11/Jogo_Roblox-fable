@@ -7,8 +7,10 @@
 --   3. Settings      audio volumes, camera sensitivity, camera shake, reduced flashing.
 --                    Also reachable during the game from the gear button (top right).
 --
--- Single player asks the server for a private server of your own (MatchService); a
--- player who arrives in one (teleport data Mode = "Solo") goes straight into the game.
+-- Single player asks the server for a private server of your own (MatchService);
+-- MULTIPLAYER opens the rooms (UI/RoomsPage). A player who arrives in one of those
+-- private servers (teleport data Mode "Solo" or "Room") goes straight into
+-- the game; a room waits for the others so everyone wakes up together.
 -- While the menu is up the HUD is hidden and the camera belongs to the menu.
 
 local Players = game:GetService("Players")
@@ -26,6 +28,7 @@ local Signal = require(Shared.Util.Signal)
 local Net = require(script.Parent.Parent.Net)
 local Settings = require(script.Parent.Parent.Settings)
 local Theme = require(script.Parent.Parent.UI.Theme)
+local RoomsPage = require(script.Parent.Parent.UI.RoomsPage)
 local AudioConfig = require(Shared.Config.AudioConfig)
 local AudioController = require(script.Parent.AudioController)
 local HudController = require(script.Parent.HudController)
@@ -63,6 +66,7 @@ local warningPage: Frame
 local menuPage: Frame
 local helpPage: Frame
 local settingsPage: Frame
+local roomsPage: Frame
 local fade: Frame
 -- The SETTINGS button in the corner during play.
 local gearButton: TextButton
@@ -150,7 +154,7 @@ local function smallButton(text: string, properties: { [string]: any }, onClick:
 end
 
 local function show(target: Frame?)
-	for _, frame in { warningPage, menuPage, helpPage, settingsPage } do
+	for _, frame in { warningPage, menuPage, helpPage, settingsPage, roomsPage } do
 		frame.Visible = frame == target
 	end
 end
@@ -596,7 +600,7 @@ local function buildMenu(onSolo: () -> (), onMulti: () -> (), onHelp: () -> (), 
 		TextXAlignment = Enum.TextXAlignment.Right,
 		TextSize = 12,
 		TextColor3 = Theme.Colors.TextDim,
-		Text = "Multiplayer: up to 6 employees per store",
+		Text = "Multiplayer: rooms of up to 4 employees",
 		Parent = menuPage,
 	})
 end
@@ -684,19 +688,24 @@ local function closeMenu()
 	end)
 end
 
-local function arrivedSolo(): boolean
+-- Teleport data from MatchService when this is a private server: Mode "Solo" or
+-- "Room" (with Count, how many employees are coming).
+local function arrival(): { Mode: string, Count: number? }?
 	local ok, data = pcall(function()
 		return TeleportService:GetLocalPlayerTeleportData()
 	end)
-	return ok and type(data) == "table" and data.Mode == "Solo"
+	if ok and type(data) == "table" and (data.Mode == "Solo" or data.Mode == "Room") then
+		return data
+	end
+	return nil
 end
 
 function MenuController.IsOpen(): boolean
 	return inMenu
 end
 
--- The same as pressing SINGLE PLAYER or MULTIPLAYER (from any page). For tests and
--- debugging.
+-- SINGLE PLAYER, or play right here with whoever is in this server ("Multiplayer",
+-- skipping the rooms). For tests and debugging.
 function MenuController.Choose(mode: "Solo" | "Multiplayer")
 	if not inMenu then
 		return
@@ -717,19 +726,21 @@ function MenuController.Init()
 	}) :: ScreenGui
 
 	buildWarning()
-	buildMenu(
-		function()
-			Net.FireServer("RequestSolo")
-			closeMenu()
-		end,
-		closeMenu,
-		function()
-			show(helpPage)
-		end,
-		function()
-			show(settingsPage)
-		end
-	)
+	roomsPage = page("Rooms")
+	local openRooms = RoomsPage.Build(roomsPage, function()
+		show(menuPage)
+	end, closeMenu)
+	buildMenu(function()
+		Net.FireServer("RequestSolo")
+		closeMenu()
+	end, function()
+		show(roomsPage)
+		openRooms()
+	end, function()
+		show(helpPage)
+	end, function()
+		show(settingsPage)
+	end)
 	buildHelp(function()
 		show(menuPage)
 	end)
@@ -806,10 +817,19 @@ function MenuController.Start()
 			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 		end
 	end)
-	if arrivedSolo() then
-		-- Chose single player in another server: straight to waking up.
+	local arrived = arrival()
+	if arrived then
+		-- Chose single player or started a room in another server: straight to waking up.
 		HudController.GetScreen().Enabled = false
 		task.spawn(function()
+			-- A room waits (in the dark) for everyone, so they all wake up together.
+			local count = arrived.Count or 1
+			local deadline = os.clock() + 15
+			fade.BackgroundTransparency = 0
+			while #Players:GetPlayers() < count and os.clock() < deadline do
+				task.wait(0.25)
+			end
+			fade.BackgroundTransparency = 1
 			WakeUpController.Play()
 			HudController.GetScreen().Enabled = true
 			gearButton.Visible = true

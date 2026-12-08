@@ -12,6 +12,8 @@ return deepFreeze({
 	-- Intended server size. The real limit is set in Studio (Game Settings > Places);
 	-- the server only reports when the two disagree.
 	MaxPlayers = 6,
+	-- Employees in one multiplayer room (and the four chairs at the break-room table).
+	RoomSize = 4,
 
 	Shift = {
 		-- Real seconds per in-game hour. Six hours: 240 s gives a 24 minute shift.
