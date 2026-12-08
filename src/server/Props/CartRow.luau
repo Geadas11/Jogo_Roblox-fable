@@ -22,9 +22,9 @@ function CartRow.Slots(): { Slot }
 	end
 	local list: { Slot } = {}
 	local map = Workspace:FindFirstChild("Map")
-	local front = map and map:FindFirstChild("FrontArea", true)
-	for _, model in (if front then front:GetChildren() else {}) do
-		local frame = if model:IsA("Model") and model.Name == "ShoppingCart" then Cart.Frame(model) else nil
+	for _, model in (if map then map:GetDescendants() else {}) do
+		local inRow = model:IsA("Model") and model.Name == "ShoppingCart" and model.Parent.Name == "FrontArea"
+		local frame = if inRow then Cart.Frame(model :: Model) else nil
 		if frame then
 			table.insert(list, { Cart = model :: Model, Home = frame })
 		end

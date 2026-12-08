@@ -12,6 +12,7 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local TweenService = game:GetService("TweenService")
 
 local Theme = require(script.Parent.Parent.UI.Theme)
+local MenuController = require(script.Parent.MenuController)
 
 local PromptController = {}
 
@@ -243,7 +244,7 @@ function PromptController.Start()
 	local gui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	ProximityPromptService.PromptShown:Connect(
 		function(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInputType)
-			if prompt.Style ~= Enum.ProximityPromptStyle.Custom then
+			if prompt.Style ~= Enum.ProximityPromptStyle.Custom or MenuController.IsOpen() then
 				return
 			end
 			local cleanup = createPrompt(prompt, inputType, gui)

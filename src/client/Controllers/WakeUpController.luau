@@ -126,7 +126,9 @@ function WakeUpController.Play()
 		return CFrame.lookAt(position, position + seat.Facing) * CFrame.Angles(pitch, 0, roll)
 	end
 	camera.CameraType = Enum.CameraType.Scriptable
-	camera.CFrame = headCFrame(-0.75, 0.18, SEATED_EYE - 0.35, 0.35)
+	-- (The chair is 2 studs back from the table: lean the head out over the top, just
+	-- above it, or the view is of the underside.)
+	camera.CFrame = headCFrame(-0.5, 0.18, 3.35, 2.2)
 
 	upper.Position = UDim2.new(0, 0, 0.5, 0)
 	lower.Position = UDim2.new(0, 0, 0.5, 0)

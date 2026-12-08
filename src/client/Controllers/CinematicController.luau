@@ -20,7 +20,7 @@ local HudController = require(script.Parent.HudController)
 local CinematicController = {}
 
 local HOUR_LINES = {
-	[0] = "Your shift begins. The store is closed.",
+	[0] = "Your shift begins. The last customers leave at 2 AM.",
 	[1] = "Something moved in aisle four.",
 	[2] = "The store does not feel empty.",
 	[3] = "It is in the building.",

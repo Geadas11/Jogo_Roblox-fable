@@ -25,7 +25,12 @@ end
 function Cart.Place(cart: Model, frame: CFrame)
 	local current = Cart.Frame(cart)
 	if current then
-		cart:PivotTo(frame * current:ToObjectSpace(cart:GetPivot()))
+		local move = frame * current:Inverse()
+		for _, part in cart:GetDescendants() do
+			if part:IsA("BasePart") then
+				part.CFrame = move * part.CFrame
+			end
+		end
 	end
 end
 

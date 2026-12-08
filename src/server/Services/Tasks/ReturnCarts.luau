@@ -54,9 +54,6 @@ end
 
 function ReturnCarts.Begin(job: any, count: number, context: any): number
 	local grid = MapGrid.Get()
-	if not grid then
-		return 0
-	end
 	local free = {}
 	for _, slot in CartRow.Slots() do
 		if slot.Holder == nil then
@@ -83,7 +80,8 @@ function ReturnCarts.Begin(job: any, count: number, context: any): number
 		for step = 0, 3 do
 			local angle = (turn + step) * math.pi / 2 + (context.Rng:Next() - 0.5) * 0.4
 			local look = Vector3.new(math.sin(angle), 0, math.cos(angle))
-			if fits(grid, x, z, look) then
+			-- (Without the walking grid - a bare test world - anywhere will do.)
+			if not grid or fits(grid, x, z, look) then
 				slot.Holder = job
 				local floor = Vector3.new(x, slot.Home.Position.Y, z)
 				Cart.Place(slot.Cart, CFrame.lookAt(floor, floor + look))
